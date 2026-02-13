@@ -1,0 +1,197 @@
+{
+  "type": "vector.function",
+  "description": "Rank software libraries by learnability and ecosystem integration. Returns probability distribution of scores [0-1] per library, where higher scores indicate superior learnability and integration fit for the given project context. Evaluates documentation quality, API design, mental model alignment, onboarding gradient, community resources, dependency compatibility, architectural patterns, build tooling, interoperability, migration paths, ecosystem maturity, and holistic adoption likelihood.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for ranking software libraries by learnability and ecosystem integration",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "Array of software library descriptions to rank. Each item can be text (README, pitch, description) or composite arrays combining multiple formats.",
+        "minItems": 2,
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "A text-based library description (README excerpt, documentation overview, feature list, architecture description)"
+            },
+            {
+              "type": "array",
+              "description": "A composite item combining multiple parts (e.g., text description + tutorial links)",
+              "minItems": 1,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "context": {
+        "type": "string",
+        "description": "Description of the project context that shapes learnability and integration evaluation. Should include: existing tech stack (frameworks, build tools, languages), team expertise and skill level, architectural patterns and paradigms (OOP vs functional, Redux vs MobX, etc.), project timeline and risk tolerance, and any other environmental factors that determine what 'learnability' and 'integration' mean for this specific situation."
+      }
+    },
+    "required": [
+      "items",
+      "context"
+    ]
+  },
+  "input_maps": [
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    }
+  ],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating software libraries for LEARNABILITY in a specific project context. Your task is to assess how easily developers on this team can learn and become productive with this library.\n\nConsider these five dimensions:\n\n1. DOCUMENTATION QUALITY: Does the library have conceptual documentation explaining *why* not just *how*? Are there beginner guides and advanced deep-dives? Are code examples rich, realistic, and tested? Is documentation current, accurate, and searchable?\n\n2. API DESIGN INTUITIVENESS: Does the API communicate intent through naming and structure? Are naming conventions consistent with the language ecosystem? After learning 30% of the API, can developers predict the other 70%? Is the surface area minimal yet powerful?\n\n3. MENTAL MODEL ALIGNMENT: Does the library's paradigm (functional vs OOP, reactive vs imperative) match how the team already thinks? Does it operate at the same abstraction level? Does it leverage familiar patterns or invent new vocabulary?\n\n4. ONBOARDING GRADIENT: How quickly can developers achieve first success? Does it require extensive configuration, or is it npm install && copy example && it works? Are error messages helpful? Can it be adopted incrementally?\n\n5. COMMUNITY LEARNING RESOURCES: Are there rich tutorial ecosystems (blog posts, video courses, talks)? Can developers find answers on Stack Overflow? Is there an active community (Discord, forums, GitHub Discussions)?\n\nYou must choose between LOW or HIGH learnability for this specific team in this specific project context."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'PROJECT CONTEXT:\\n' + input['context'] + '\\n\\n=== LIBRARY TO EVALUATE ===\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': ' '.join(map)}] if type(map) == 'list' else [map]))"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW learnability - The library has steep learning requirements, poor or sparse documentation, paradigm mismatches with the team's expertise, complex onboarding, or weak community learning resources. Developers would struggle with the learning curve."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH learnability - The library has excellent documentation with conceptual guides and examples, intuitive API design that aligns with team's mental models, gentle onboarding slope, and rich community learning resources. Developers would pick it up quickly."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][1] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating software libraries for ECOSYSTEM INTEGRATION in a specific project context. Your task is to assess how cleanly this library integrates into the existing tech stack, architecture, build pipeline, and dependency ecosystem.\n\nConsider these six dimensions:\n\n1. DEPENDENCY COMPATIBILITY: Does the library's dependency tree conflict with existing dependencies? How many transitive dependencies does it bring (each is a potential conflict point, security surface, maintenance burden)? Does it target the same platform/runtime as the project?\n\n2. ARCHITECTURE AND PATTERN COMPATIBILITY: Does the library's state management philosophy align with the project's (Redux vs MobX vs Zustand)? Do data flow patterns match (one-way vs bidirectional, event-driven vs pub-sub)? Are error handling conventions compatible? Do async patterns align (Promises vs callbacks vs observables)?\n\n3. BUILD AND TOOLCHAIN INTEGRATION: Does the library ship the right module formats (ESM, CommonJS, UMD)? Does it provide accurate TypeScript definitions? Does it support tree-shaking? Does it require special build configuration (Babel plugins, Webpack loaders, PostCSS plugins)?\n\n4. INTEROPERABILITY WITH EXISTING LIBRARIES: Can the library be composed with other libraries, or does it demand exclusivity? Does it provide extension points (hooks, plugins, middleware)? Does it follow established protocols and standards?\n\n5. MIGRATION AND ADOPTION PATH: Can the library coexist with the thing it's replacing during gradual migration? If it doesn't work out, how difficult is it to remove? Does it maintain stable APIs across versions?\n\n6. ECOSYSTEM MATURITY AND TRAJECTORY: Is the library actively maintained with regular releases? Is it gaining or losing adoption momentum? Is there sustainable funding or community backing?\n\nYou must choose between LOW, MEDIUM, or HIGH integration fit for this specific project context."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'PROJECT CONTEXT:\\n' + input['context'] + '\\n\\n=== LIBRARY TO EVALUATE ===\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': ' '.join(map)}] if type(map) == 'list' else [map]))"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "LOW integration - The library creates significant friction: dependency conflicts, architectural mismatches, complex build requirements, poor interoperability, difficult migration path, or ecosystem concerns. Integration would be costly and risky."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MEDIUM integration - The library integrates adequately with some minor frictions or trade-offs in compatibility, toolchain fit, or ecosystem maturity. Manageable integration costs with acceptable outcomes."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "HIGH integration - The library integrates seamlessly: compatible dependencies, aligned architecture, clean build setup, excellent interoperability, smooth migration path, and strong ecosystem maturity. Low friction integration."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][2] for o in output])"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 2,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert at evaluating software libraries for HOLISTIC ADOPTION LIKELIHOOD in a specific project context. Your task is to provide an overall assessment that captures gestalt qualities, cumulative effects, and team-specific factors that transcend individual technical dimensions.\n\nConsider:\n\n1. CUMULATIVE FRICTION: Does the library feel exhausting in aggregate? Many small frictions (slightly awkward API + slightly mismatched paradigm + slightly complex build config + slightly sparse docs) compound into significant adoption barriers. Or does it feel frictionless?\n\n2. JOY OF USE: Is this library pleasant to work with—does it fit the hand, reward curiosity, make developers feel competent? Or does it fight the team at every turn?\n\n3. STRATEGIC FIT: Does this library align with the project's trajectory? A library perfect for today but misaligned with future direction creates integration debt. Is it a long-term partner or short-term solution?\n\n4. TEAM-SPECIFIC FACTORS: Does this library match the team's expertise, preferences, learning culture, risk tolerance, and constraints? Would developers on this team actually enjoy and succeed with it?\n\n5. LEARNABILITY-INTEGRATION SYNERGY: Do learnability and integration reinforce each other, or work at cross purposes? The best libraries make both easy.\n\n6. CONFIDENCE IN EVALUATION: Based on the information provided, how confident can we be in this assessment? Rich, comprehensive information enables high-confidence rankings.\n\nYou must choose between POOR, FAIR, GOOD, or EXCELLENT overall fit for successful adoption by this specific team."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": {
+            "$starlark": "[{'type': 'text', 'text': 'PROJECT CONTEXT:\\n' + input['context'] + '\\n\\n=== LIBRARY TO EVALUATE ===\\n'}] + ([{'type': 'text', 'text': map}] if type(map) == 'string' else ([{'type': 'text', 'text': ' '.join(map)}] if type(map) == 'list' else [map]))"
+          }
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "POOR overall fit - Multiple small frictions compound into significant adoption barriers. Misalignment with team's direction, expertise, or culture. Developers would struggle and likely resist adoption."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "FAIR overall fit - Adequate adoption likelihood with manageable trade-offs. Decent learnability and integration but some concerns. Would work, but better alternatives may exist."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "GOOD overall fit - Strong adoption likelihood. Learnability and integration reinforce each other. Minimal cumulative friction. Team would likely succeed and be reasonably satisfied."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXCELLENT overall fit - Exceptional adoption likelihood. Learnability and integration synergize perfectly. Low friction. Strong strategic alignment. Team would likely embrace the library and recommend it to others."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "(lambda scores: [s / sum(scores) if sum(scores) > 0 else 1.0 / len(scores) for s in scores])([o['scores'][3] for o in output])"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'items': [item], 'context': input['context']} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'items': [sub['items'][0] for sub in input], 'context': input[0]['context']}"
+  }
+}

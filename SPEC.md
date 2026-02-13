@@ -1,0 +1,1 @@
+Create a vector.function to rank libraries by learnability and ecosystem integration. Input: {items: [library descriptions], context: project context}. Output: Array of scores [0-1] per library, higher = better learnability and integration.
