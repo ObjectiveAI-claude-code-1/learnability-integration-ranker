@@ -1,6 +1,6 @@
 {
   "type": "vector.function",
-  "description": "Rank software libraries by learnability and ecosystem integration. Returns probability distribution of scores [0-1] per library, where higher scores indicate superior learnability and integration fit for the given project context. Evaluates documentation quality, API design, mental model alignment, onboarding gradient, community resources, dependency compatibility, architectural patterns, build tooling, interoperability, migration paths, ecosystem maturity, and holistic adoption likelihood.",
+  "description": "Rank software libraries by learnability and ecosystem integration. Returns probability distribution of scores [0-1] where higher indicates better fit for the given project context.",
   "input_schema": {
     "type": "object",
     "description": "Input for ranking software libraries by learnability and ecosystem integration",
